@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: [MASQUÉ]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloakpass
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: [MASQUÉ]
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    command: start-dev
+    ports:
+      - "8080:8080"
+
+  app-pme:
+    image: nginx:alpine
+    container_name: app-pme-web
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.6.0
+    container_name: oauth2-proxy
+    depends_on:
+      - keycloak
+    restart: unless-stopped
+    ports:
+      - "4180:4180"
+    command:
+      - --http-address=http://0.0.0.0:4180
+      - --upstream=http://app-pme-web:80
+      - --provider=oidc
+      - --client-id=app-pme
+      - --client-secret=[MASQUÉ]
+      - --oidc-issuer-url=http://keycloak:8080/realms/pme
+      - --redirect-url=http://localhost:4180/oauth2/callback
+      - --email-domain=*
+      - --cookie-secret=[MASQUÉ]
+      - --insecure-oidc-skip-issuer-verification=true
+      - --skip-provider-button=true
+      - --cookie-secure=false
+
+volumes:
+  pgdata:

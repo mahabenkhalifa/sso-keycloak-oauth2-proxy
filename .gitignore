@@ -1,0 +1,15 @@
+# Dossiers de données Docker
+data/
+logs/
+pgdata/
+
+# Secrets et fichiers sensibles
+.env
+*.key
+*.pem
+
+# Fichiers système
+.DS_Store
+*.secret
+.env
+.env
